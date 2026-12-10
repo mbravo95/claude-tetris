@@ -150,6 +150,7 @@ function spawn() {
   next = randomPiece();
   if (collide(current.shape, current.x, current.y)) {
     endGame();
+    return;
   }
   drawNext();
 }
@@ -214,6 +215,7 @@ function draw() {
 function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  if (gameOver) return; // game ended: show an empty preview
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -225,6 +227,7 @@ function drawNext() {
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
+  drawNext(); // clears the preview because gameOver is set
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
@@ -257,6 +260,8 @@ function loop(ts) {
     }
   }
   draw();
+  // endGame() may have run inside this frame (lockPiece -> spawn); do not reschedule
+  if (gameOver) return;
   animId = requestAnimationFrame(loop);
 }
 
