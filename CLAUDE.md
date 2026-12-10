@@ -1,0 +1,34 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Qué es
+
+Tetris jugable en HTML5 Canvas + JavaScript vanilla. Proyecto educativo / de práctica. Sin dependencias, sin `package.json`, sin bundler, sin tests, sin linter. El README (en español) documenta controles, puntuación y constantes ajustables: no duplicarlo acá.
+
+## Correr
+
+No hay build. Servir la carpeta y abrir `http://localhost:8000`:
+
+    python3 -m http.server 8000
+
+(También funciona abrir `index.html` directamente.) No hay suite de tests: verificar los cambios jugando en el navegador.
+
+## Arquitectura
+
+- `game.js` es un script clásico (no módulo ES) con `'use strict'`, cargado al final de `index.html`. Todo el estado del juego vive en variables globales `let` (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `lastTime`, `dropAccum`, `dropInterval`, `animId`) que `init()` reinicia; el botón Reiniciar llama a `init()`.
+- Modelo: `board` es una matriz `ROWS × COLS` donde `0` = vacío y `1–7` = tipo de pieza. Ese mismo número indexa `PIECES` (forma) y `COLORS` (color), con el índice 0 en `null`. Agregar o cambiar una pieza implica tocar ambos arrays y el `* 7` de `randomPiece()`.
+- `collide(shape, x, y)` es el único chequeo de validez; movimientos, rotación (`tryRotate` con kicks `[0,-1,1,-2,2]`), ghost y caída lo usan.
+- Ciclo: `loop()` (requestAnimationFrame) acumula `dt` y baja la pieza cada `dropInterval` ms; al no poder bajar → `lockPiece()` = `merge()` → `clearLines()` → `spawn()`. `spawn()` llama a `endGame()` si la pieza nueva ya colisiona.
+- Pausa y game over cancelan el rAF vía `animId` y reutilizan el mismo overlay (`#overlay`, clase `.hidden`).
+
+## Acoplamientos a tener en cuenta
+
+- `game.js` toma por id los elementos de `index.html` (`board`, `next-canvas`, `score`, `lines`, `level`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`). Renombrar un id exige cambiar ambos archivos.
+- El tamaño del `<canvas id="board">` (300×600) debe ser `COLS*BLOCK × ROWS*BLOCK`; `#next-canvas` (120×120) asume una grilla de 4×4 con celdas de 30 px (`NB` en `drawNext`).
+
+## Convenciones
+
+- Identificadores y comentarios en inglés; textos de UI y README en español (`lang="es"`).
+- Constantes en `UPPER_SNAKE_CASE`, funciones en `camelCase`, 2 espacios, comillas simples.
+- Rama principal: `main`.
