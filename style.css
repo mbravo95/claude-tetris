@@ -225,3 +225,23 @@ kbd {
 .theme-toggle:hover {
   border-color: var(--accent);
 }
+
+.challenge-badge {
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--danger);
+  animation: challenge-pulse 1s ease-in-out infinite;
+}
+
+.challenge-badge.hidden {
+  display: none;
+}
+
+#next-canvas.challenge {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+
+@keyframes challenge-pulse {
+  50% { opacity: 0.4; }
+}

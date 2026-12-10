@@ -13,6 +13,7 @@ const COLORS = [
   '#e57373', // Z - red
   '#a8c5e6', // J - pale blue
   '#ffb74d', // L - orange
+  '#90a4ae', // Nut - steel grey (challenge piece)
 ];
 
 const PIECES = [
@@ -24,7 +25,12 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[8,8,8],[8,0,8],[8,8,8]],                  // Nut (challenge, not in random draw)
 ];
+
+const NUT_TYPE = 8;
+const NUT_CHANCE = 0.08;    // probability (0-1) that a new piece is a nut
+const NUT_BONUS = 50;       // points * level when a nut is locked
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -40,6 +46,7 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-btn');
+const challengeBadge = document.getElementById('challenge-badge');
 
 const THEME_KEY = 'tetris-theme';
 let gridColor = '#22222e';
@@ -50,8 +57,12 @@ function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
-function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+function randomPiece(allowNut = true) {
+  if (allowNut && Math.random() < NUT_CHANCE) return createPiece(NUT_TYPE);
+  return createPiece(Math.floor(Math.random() * 7) + 1);
+}
+
+function createPiece(type) {
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
@@ -140,6 +151,7 @@ function softDrop() {
 }
 
 function lockPiece() {
+  if (current.type === NUT_TYPE) score += NUT_BONUS * level;
   merge();
   clearLines();
   spawn();
@@ -147,7 +159,7 @@ function lockPiece() {
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  next = randomPiece(current.type !== NUT_TYPE); // never two nuts in a row
   if (collide(current.shape, current.x, current.y)) {
     endGame();
     return;
@@ -215,6 +227,9 @@ function draw() {
 function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  const challenge = !gameOver && next.type === NUT_TYPE;
+  challengeBadge.classList.toggle('hidden', !challenge);
+  nextCanvas.classList.toggle('challenge', challenge);
   if (gameOver) return; // game ended: show an empty preview
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);

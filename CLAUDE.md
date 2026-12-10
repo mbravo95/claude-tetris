@@ -17,7 +17,7 @@ No hay build. Servir la carpeta y abrir `http://localhost:8000`:
 ## Arquitectura
 
 - `game.js` es un script clásico (no módulo ES) con `'use strict'`, cargado al final de `index.html`. Todo el estado del juego vive en variables globales `let` (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `lastTime`, `dropAccum`, `dropInterval`, `animId`) que `init()` reinicia; el botón Reiniciar llama a `init()`.
-- Modelo: `board` es una matriz `ROWS × COLS` donde `0` = vacío y `1–7` = tipo de pieza. Ese mismo número indexa `PIECES` (forma) y `COLORS` (color), con el índice 0 en `null`. Agregar o cambiar una pieza implica tocar ambos arrays y el `* 7` de `randomPiece()`.
+- Modelo: `board` es una matriz `ROWS × COLS` donde `0` = vacío y `1–8` = tipo de pieza. Ese mismo número indexa `PIECES` (forma) y `COLORS` (color), con el índice 0 en `null`. Agregar o cambiar una pieza implica tocar ambos arrays y el `* 7` de `randomPiece()`. El 8 es la tuerca (`NUT_TYPE`): queda fuera del `* 7` del sorteo: `randomPiece()` la devuelve con probabilidad `NUT_CHANCE` (nunca dos seguidas, vía el parámetro `allowNut`).
 - `collide(shape, x, y)` es el único chequeo de validez; movimientos, rotación (`tryRotate` con kicks `[0,-1,1,-2,2]`), ghost y caída lo usan.
 - Ciclo: `loop()` (requestAnimationFrame) acumula `dt` y baja la pieza cada `dropInterval` ms; al no poder bajar → `lockPiece()` = `merge()` → `clearLines()` → `spawn()`. `spawn()` llama a `endGame()` si la pieza nueva ya colisiona.
 - Pausa y game over cancelan el rAF vía `animId` y reutilizan el mismo overlay (`#overlay`, clase `.hidden`).
