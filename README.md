@@ -86,6 +86,8 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
 
+Debajo de los controles hay un botón para alternar entre modo oscuro (por defecto) y modo claro. La elección se guarda en `localStorage`; las piezas conservan sus colores en ambos temas.
+
 ---
 
 ## Cómo funciona
