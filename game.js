@@ -45,9 +45,16 @@ const NUT_BONUS = 50;       // points * level when a nut is locked
 const POWER_TYPES = [9, 10, 11, 12, 13]; // power-ups: single 1x1 block, consumed on landing
 const POWER_NAMES = { 9: 'BOMBA', 10: 'RAYO', 11: 'TINTE', 12: 'GRAVEDAD', 13: 'CONGELAR' };
 const POWER_ICONS = { 9: '💣', 10: '⚡', 11: '🎨', 12: '⬇️', 13: '❄️' };
-const POWER_EVERY = 1;        // a power-up is offered every N lines
+const POWER_EVERY = 5;        // a power-up is offered every N lines
 const POWER_BLOCK_SCORE = 10; // points * level per block destroyed by a power-up
 const FREEZE_MS = 5000;       // duration of the freeze power-up
+
+const ENERGY_MAX = 100;
+const ENERGY_PER_LINES = [0, 10, 25, 40, 60]; // energy gained by clearing 1, 2, 3 or 4 lines at once
+const QUEUE_SIZE = 5;       // pieces kept in the queue (NEXT + 4 more)
+const PREVIEW_PIECES = 5;   // how many spawns the "see next 5" ability lasts
+const SLOW_MS = 10000;      // duration of the slow-time ability
+const SLOW_FACTOR = 2;      // drop interval multiplier while slowed
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -65,11 +72,25 @@ const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-btn');
 const challengeBadge = document.getElementById('challenge-badge');
 const freezeBadge = document.getElementById('freeze-badge');
+const slowBadge = document.getElementById('slow-badge');
+const queueCanvas = document.getElementById('queue-canvas');
+const queueCtx = queueCanvas.getContext('2d');
+const queueSection = document.getElementById('queue-section');
+const holdCanvas = document.getElementById('hold-canvas');
+const holdCtx = holdCanvas.getContext('2d');
+const energyBar = document.getElementById('energy-bar');
+const energyFill = document.getElementById('energy-fill');
+const energyHint = document.getElementById('energy-hint');
+const overlayBox = document.getElementById('overlay-box');
+const abilityMenu = document.getElementById('ability-menu');
+const abilityCancel = document.getElementById('ability-cancel');
+const abilityButtons = document.querySelectorAll('.ability-btn');
 
 const THEME_KEY = 'tetris-theme';
 let gridColor = '#22222e';
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, pendingPower, freezeLeft;
+let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, pendingPower, freezeLeft;
+let energy, previewLeft, slowLeft, lastSnapshot, hold, menuOpen;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -218,6 +239,8 @@ function clearLines() {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
     if (Math.floor(lines / POWER_EVERY) > Math.floor(prevLines / POWER_EVERY)) pendingPower = true;
+    energy = Math.min(ENERGY_MAX, energy + (ENERGY_PER_LINES[cleared] || 0));
+    updateEnergyBar();
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
@@ -248,6 +271,7 @@ function softDrop() {
 }
 
 function lockPiece() {
+  takeSnapshot();
   if (current.type === NUT_TYPE) score += NUT_BONUS * level;
   if (isPower(current.type)) applyPower(current);
   else merge();
@@ -255,19 +279,187 @@ function lockPiece() {
   spawn();
 }
 
-function spawn() {
-  current = next;
-  if (pendingPower) {
-    next = randomPower();
-    pendingPower = false;
-  } else {
-    next = randomPiece(current.type !== NUT_TYPE); // never two nuts in a row
+function refillQueue() {
+  while (queue.length < QUEUE_SIZE) {
+    const last = queue.length ? queue[queue.length - 1] : current;
+    queue.push(randomPiece(!last || last.type !== NUT_TYPE)); // never two nuts in a row
   }
+}
+
+function spawn() {
+  current = queue.shift();
+  if (pendingPower) {
+    queue.unshift(randomPower());
+    pendingPower = false;
+  }
+  refillQueue();
+  if (previewLeft > 0) previewLeft--;
   if (collide(current.shape, current.x, current.y)) {
     endGame();
     return;
   }
   drawNext();
+  drawQueue();
+}
+
+// ---- Energy abilities ----
+function updateEnergyBar() {
+  const full = energy >= ENERGY_MAX;
+  energyFill.style.width = `${(energy / ENERGY_MAX) * 100}%`;
+  energyBar.classList.toggle('full', full);
+  energyHint.classList.toggle('hidden', !full);
+}
+
+function updateSlowBadge() {
+  slowBadge.classList.toggle('hidden', slowLeft <= 0);
+  if (slowLeft > 0) slowBadge.textContent = `🐢 ${(slowLeft / 1000).toFixed(1)}s`;
+}
+
+// Draws a shape centered inside the pixel box (bx, by, bw, bh) with cells of `size` px.
+function drawShapeIn(context, shape, bx, by, bw, bh, size) {
+  let minR = Infinity, maxR = -1, minC = Infinity, maxC = -1;
+  for (let r = 0; r < shape.length; r++)
+    for (let c = 0; c < shape[r].length; c++)
+      if (shape[r][c]) {
+        minR = Math.min(minR, r); maxR = Math.max(maxR, r);
+        minC = Math.min(minC, c); maxC = Math.max(maxC, c);
+      }
+  if (maxR < 0) return;
+  const px = Math.round(bx + (bw - (maxC - minC + 1) * size) / 2);
+  const py = Math.round(by + (bh - (maxR - minR + 1) * size) / 2);
+  for (let r = minR; r <= maxR; r++)
+    for (let c = minC; c <= maxC; c++)
+      drawBlock(context, (px / size) + (c - minC), (py / size) + (r - minR), shape[r][c], size);
+}
+
+function drawQueue() {
+  const visible = previewLeft > 0 && !gameOver;
+  queueSection.classList.toggle('hidden', !visible);
+  queueCtx.clearRect(0, 0, queueCanvas.width, queueCanvas.height);
+  if (!visible) return;
+  const SLOT = queueCanvas.height / (QUEUE_SIZE - 1);
+  for (let i = 1; i < QUEUE_SIZE; i++)
+    drawShapeIn(queueCtx, queue[i].shape, 0, (i - 1) * SLOT, queueCanvas.width, SLOT, 15);
+}
+
+function drawHold() {
+  holdCtx.clearRect(0, 0, holdCanvas.width, holdCanvas.height);
+  if (hold !== null)
+    drawShapeIn(holdCtx, PIECES[hold], 0, 0, holdCanvas.width, holdCanvas.height, 15);
+}
+
+function takeSnapshot() {
+  lastSnapshot = {
+    board: board.map(row => [...row]),
+    type: current.type,
+    queue: queue.slice(), // queued pieces are never mutated
+    score, lines, level, dropInterval, pendingPower, freezeLeft, previewLeft, hold,
+  };
+}
+
+function abilityPreview() {
+  previewLeft = PREVIEW_PIECES;
+  drawQueue();
+  return true;
+}
+
+function abilitySwap() {
+  const types = [1, 2, 3, 4, 5, 6, 7].filter(t => t !== current.type);
+  const piece = createPiece(types[Math.floor(Math.random() * types.length)]);
+  if (collide(piece.shape, piece.x, piece.y)) {
+    piece.x = current.x;
+    piece.y = current.y;
+    if (collide(piece.shape, piece.x, piece.y)) return false; // no room: keep the energy
+  }
+  current = piece;
+  return true;
+}
+
+function abilitySlow() {
+  slowLeft = SLOW_MS;
+  updateSlowBadge();
+  return true;
+}
+
+function abilityUndo() {
+  const s = lastSnapshot;
+  if (!s) return false;
+  board = s.board;
+  score = s.score; lines = s.lines; level = s.level;
+  dropInterval = s.dropInterval;
+  pendingPower = s.pendingPower;
+  freezeLeft = s.freezeLeft;
+  previewLeft = s.previewLeft;
+  hold = s.hold;
+  queue = s.queue;
+  current = createPiece(s.type);
+  lastSnapshot = null;
+  dropAccum = 0;
+  updateHUD();
+  updateFreezeBadge();
+  drawNext();
+  drawQueue();
+  drawHold();
+  return true;
+}
+
+function abilityHold() {
+  hold = current.type;
+  spawn(); // the next piece in the queue takes over
+  drawHold();
+  return true;
+}
+
+// Takes the held piece back for free: it becomes the current piece and the
+// current one returns to the front of the queue.
+function releaseHold() {
+  if (hold === null) return;
+  const piece = createPiece(hold);
+  if (collide(piece.shape, piece.x, piece.y)) return;
+  queue.unshift(createPiece(current.type));
+  current = piece;
+  hold = null;
+  drawNext();
+  drawQueue();
+  drawHold();
+}
+
+const ABILITIES = [
+  { available: () => true, use: abilityPreview },
+  { available: () => true, use: abilitySwap },
+  { available: () => true, use: abilitySlow },
+  { available: () => lastSnapshot !== null, use: abilityUndo },
+  { available: () => hold === null && !isPower(current.type), use: abilityHold },
+];
+
+function openAbilityMenu() {
+  if (gameOver || paused || menuOpen || energy < ENERGY_MAX) return;
+  menuOpen = true;
+  cancelAnimationFrame(animId);
+  abilityButtons.forEach((btn, i) => { btn.disabled = !ABILITIES[i].available(); });
+  overlayBox.classList.add('hidden');
+  abilityMenu.classList.remove('hidden');
+  overlay.classList.remove('hidden');
+}
+
+function closeAbilityMenu() {
+  menuOpen = false;
+  abilityMenu.classList.add('hidden');
+  overlayBox.classList.remove('hidden');
+  overlay.classList.add('hidden');
+  lastTime = performance.now();
+  loop(lastTime);
+}
+
+function useAbility(i) {
+  const ability = ABILITIES[i];
+  if (!menuOpen || !ability || !ability.available()) return;
+  if (ability.use() === false) return;
+  if (gameOver) return; // the ability ended the game (hold spawned onto a full board)
+  energy = 0;
+  updateEnergyBar();
+  updateHUD();
+  closeAbilityMenu();
 }
 
 function updateHUD() {
@@ -337,13 +529,13 @@ function draw() {
 function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-  const challenge = !gameOver && next.type === NUT_TYPE;
-  const power = !gameOver && isPower(next.type);
+  const challenge = !gameOver && queue[0].type === NUT_TYPE;
+  const power = !gameOver && isPower(queue[0].type);
   challengeBadge.classList.toggle('hidden', !(challenge || power));
-  challengeBadge.textContent = power ? `¡${POWER_NAMES[next.type]}!` : '¡RETO!';
+  challengeBadge.textContent = power ? `¡${POWER_NAMES[queue[0].type]}!` : '¡RETO!';
   nextCanvas.classList.toggle('challenge', challenge || power);
   if (gameOver) return; // game ended: show an empty preview
-  const shape = next.shape;
+  const shape = queue[0].shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
   for (let r = 0; r < shape.length; r++)
@@ -354,14 +546,18 @@ function drawNext() {
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
+  menuOpen = false;
+  abilityMenu.classList.add('hidden');
+  overlayBox.classList.remove('hidden');
   drawNext(); // clears the preview because gameOver is set
+  drawQueue();
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (gameOver || menuOpen) return;
   paused = !paused;
   if (!paused) {
     lastTime = performance.now();
@@ -382,6 +578,10 @@ function updateFreezeBadge() {
 function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
+  if (slowLeft > 0) {
+    slowLeft = Math.max(0, slowLeft - dt);
+    updateSlowBadge();
+  }
   if (freezeLeft > 0) {
     freezeLeft = Math.max(0, freezeLeft - dt);
     dropAccum = 0; // gravity is suspended while frozen
@@ -389,7 +589,7 @@ function loop(ts) {
   } else {
     dropAccum += dt;
   }
-  if (dropAccum >= dropInterval) {
+  if (dropAccum >= dropInterval * (slowLeft > 0 ? SLOW_FACTOR : 1)) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
@@ -414,9 +614,22 @@ function init() {
   dropAccum = 0;
   pendingPower = false;
   freezeLeft = 0;
+  slowLeft = 0;
+  energy = 0;
+  previewLeft = 0;
+  lastSnapshot = null;
+  hold = null;
+  menuOpen = false;
+  abilityMenu.classList.add('hidden');
+  overlayBox.classList.remove('hidden');
   updateFreezeBadge();
+  updateSlowBadge();
+  updateEnergyBar();
+  drawHold();
   lastTime = performance.now();
-  next = randomPiece();
+  queue = [];
+  current = null;
+  refillQueue();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
@@ -424,8 +637,15 @@ function init() {
   animId = requestAnimationFrame(loop);
 }
 
+function handleMenuKey(e) {
+  if (e.code === 'Escape' || e.code === 'KeyE') { closeAbilityMenu(); return; }
+  const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
+  if (m) useAbility(Number(m[1]) - 1);
+}
+
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyP') { togglePause(); return; }
+  if (menuOpen) { handleMenuKey(e); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
@@ -444,6 +664,12 @@ document.addEventListener('keydown', e => {
     case 'Space':
       e.preventDefault();
       hardDrop();
+      break;
+    case 'KeyE':
+      openAbilityMenu();
+      break;
+    case 'KeyC':
+      releaseHold();
       break;
   }
   updateHUD();
@@ -470,6 +696,14 @@ themeBtn.addEventListener('click', () => {
 });
 
 restartBtn.addEventListener('click', init);
+abilityButtons.forEach((btn, i) => btn.addEventListener('click', () => {
+  useAbility(i);
+  btn.blur(); // keep keyboard input going to the game
+}));
+abilityCancel.addEventListener('click', () => {
+  closeAbilityMenu();
+  abilityCancel.blur();
+});
 
 init();
 applyTheme(loadTheme());

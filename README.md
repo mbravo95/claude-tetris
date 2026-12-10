@@ -42,6 +42,12 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
   - 🎨 **Tinte**: borra todos los bloques del color sobre el que cae.
   - ⬇️ **Gravedad**: compacta los huecos de cada columna.
   - ❄️ **Congelar**: pausa la caída automática durante 5 s.
+- **Barra de energía**: se llena al limpiar líneas (10 / 25 / 40 / 60 según 1–4 líneas a la vez). Con la barra llena, **E** pausa el juego y abre un menú (teclas **1–5**, **Esc** cancela). Cada uso vacía la barra:
+  1. **Ver siguientes 5**: muestra la cola de piezas durante las próximas 5 piezas.
+  2. **Cambiar pieza**: reemplaza la pieza actual por otra estándar al azar.
+  3. **Ralentizar 10s**: la caída es el doble de lenta.
+  4. **Deshacer colocación**: revierte la última pieza fijada (tablero, puntaje, líneas, cola).
+  5. **Reservar pieza**: guarda la pieza actual en HOLD; **C** la recupera gratis (un power-up no se puede reservar).
 - **Rotación** con _wall kicks_ básicos (pequeños desplazamientos para que la pieza pueda rotar pegada a la pared).
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
@@ -188,6 +194,10 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `POWER_EVERY`  | Cada cuántas líneas aparece un power-up  | `5`                   |
 | `FREEZE_MS`    | Duración del power-up Congelar (ms)      | `5000`                |
 | `POWER_BLOCK_SCORE` | Puntos por bloque destruido (× nivel) | `10`                 |
+| `ENERGY_MAX`   | Energía necesaria para activar           | `100`                 |
+| `ENERGY_PER_LINES` | Energía por 1–4 líneas a la vez      | `[0,10,25,40,60]`     |
+| `PREVIEW_PIECES` | Piezas que dura «Ver siguientes 5»     | `5`                   |
+| `SLOW_MS` / `SLOW_FACTOR` | Duración y factor de Ralentizar | `10000` / `2`        |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
