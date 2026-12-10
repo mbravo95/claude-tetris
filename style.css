@@ -242,6 +242,16 @@ kbd {
   outline-offset: 2px;
 }
 
+.freeze-badge {
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #4fc3f7;
+}
+
+.freeze-badge.hidden {
+  display: none;
+}
+
 @keyframes challenge-pulse {
   50% { opacity: 0.4; }
 }

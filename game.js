@@ -14,6 +14,11 @@ const COLORS = [
   '#a8c5e6', // J - pale blue
   '#ffb74d', // L - orange
   '#90a4ae', // Nut - steel grey (challenge piece)
+  '#e53935', // Bomb
+  '#fdd835', // Lightning
+  '#ec407a', // Tint
+  '#8d6e63', // Gravity
+  '#4fc3f7', // Freeze
 ];
 
 const PIECES = [
@@ -26,11 +31,23 @@ const PIECES = [
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
   [[8,8,8],[8,0,8],[8,8,8]],                  // Nut (challenge, not in random draw)
+  [[9]],                                       // Bomb
+  [[10]],                                      // Lightning
+  [[11]],                                      // Tint
+  [[12]],                                      // Gravity
+  [[13]],                                      // Freeze
 ];
 
 const NUT_TYPE = 8;
 const NUT_CHANCE = 0.08;    // probability (0-1) that a new piece is a nut
 const NUT_BONUS = 50;       // points * level when a nut is locked
+
+const POWER_TYPES = [9, 10, 11, 12, 13]; // power-ups: single 1x1 block, consumed on landing
+const POWER_NAMES = { 9: 'BOMBA', 10: 'RAYO', 11: 'TINTE', 12: 'GRAVEDAD', 13: 'CONGELAR' };
+const POWER_ICONS = { 9: '💣', 10: '⚡', 11: '🎨', 12: '⬇️', 13: '❄️' };
+const POWER_EVERY = 1;        // a power-up is offered every N lines
+const POWER_BLOCK_SCORE = 10; // points * level per block destroyed by a power-up
+const FREEZE_MS = 5000;       // duration of the freeze power-up
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -47,11 +64,12 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-btn');
 const challengeBadge = document.getElementById('challenge-badge');
+const freezeBadge = document.getElementById('freeze-badge');
 
 const THEME_KEY = 'tetris-theme';
 let gridColor = '#22222e';
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, pendingPower, freezeLeft;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -60,6 +78,14 @@ function createBoard() {
 function randomPiece(allowNut = true) {
   if (allowNut && Math.random() < NUT_CHANCE) return createPiece(NUT_TYPE);
   return createPiece(Math.floor(Math.random() * 7) + 1);
+}
+
+function isPower(type) {
+  return type >= POWER_TYPES[0] && type <= POWER_TYPES[POWER_TYPES.length - 1];
+}
+
+function randomPower() {
+  return createPiece(POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)]);
 }
 
 function createPiece(type) {
@@ -108,8 +134,78 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+// Power-up effects. Each returns the number of blocks it destroyed.
+function bomb(px, py) {
+  let n = 0;
+  for (let r = py - 1; r <= py + 1; r++)
+    for (let c = px - 1; c <= px + 1; c++)
+      if (r >= 0 && r < ROWS && c >= 0 && c < COLS && board[r][c]) {
+        board[r][c] = 0;
+        n++;
+      }
+  return n;
+}
+
+function lightning(px, py) {
+  let n = 0;
+  for (let r = 0; r < ROWS; r++) {
+    if (board[r][px]) { board[r][px] = 0; n++; }
+  }
+  n += board[py].filter(v => v !== 0).length;
+  board.splice(py, 1);
+  board.unshift(new Array(COLS).fill(0));
+  return n;
+}
+
+function tint(px, py) {
+  let color = 0;
+  if (py + 1 < ROWS) color = board[py + 1][px];
+  if (!color) color = board[py][px - 1] || board[py][px + 1] || 0; // landed on the floor
+  if (!color) return 0;
+  let n = 0;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (board[r][c] === color) { board[r][c] = 0; n++; }
+  return n;
+}
+
+function gravity() {
+  for (let c = 0; c < COLS; c++) {
+    let write = ROWS - 1;
+    for (let r = ROWS - 1; r >= 0; r--) {
+      if (board[r][c]) {
+        const v = board[r][c];
+        board[r][c] = 0;
+        board[write][c] = v;
+        write--;
+      }
+    }
+  }
+  return 0;
+}
+
+function freeze() {
+  freezeLeft = FREEZE_MS;
+  return 0;
+}
+
+function applyPower(piece) {
+  const px = piece.x, py = piece.y;
+  let destroyed = 0;
+  switch (piece.type) {
+    case 9: destroyed = bomb(px, py); break;
+    case 10: destroyed = lightning(px, py); break;
+    case 11: destroyed = tint(px, py); break;
+    case 12: destroyed = gravity(); break;
+    case 13: destroyed = freeze(); break;
+  }
+  score += destroyed * POWER_BLOCK_SCORE * level;
+  updateHUD();
+}
+
 function clearLines() {
   let cleared = 0;
+  const prevLines = lines;
   for (let r = ROWS - 1; r >= 0; r--) {
     if (board[r].every(v => v !== 0)) {
       board.splice(r, 1);
@@ -121,6 +217,7 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
+    if (Math.floor(lines / POWER_EVERY) > Math.floor(prevLines / POWER_EVERY)) pendingPower = true;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
@@ -152,14 +249,20 @@ function softDrop() {
 
 function lockPiece() {
   if (current.type === NUT_TYPE) score += NUT_BONUS * level;
-  merge();
+  if (isPower(current.type)) applyPower(current);
+  else merge();
   clearLines();
   spawn();
 }
 
 function spawn() {
   current = next;
-  next = randomPiece(current.type !== NUT_TYPE); // never two nuts in a row
+  if (pendingPower) {
+    next = randomPower();
+    pendingPower = false;
+  } else {
+    next = randomPiece(current.type !== NUT_TYPE); // never two nuts in a row
+  }
   if (collide(current.shape, current.x, current.y)) {
     endGame();
     return;
@@ -182,6 +285,13 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  if (isPower(colorIndex)) {
+    context.font = `${Math.floor(size * 0.65)}px sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillStyle = '#fff';
+    context.fillText(POWER_ICONS[colorIndex], x * size + size / 2, y * size + size / 2 + 1);
+  }
   context.globalAlpha = 1;
 }
 
@@ -228,8 +338,10 @@ function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
   const challenge = !gameOver && next.type === NUT_TYPE;
-  challengeBadge.classList.toggle('hidden', !challenge);
-  nextCanvas.classList.toggle('challenge', challenge);
+  const power = !gameOver && isPower(next.type);
+  challengeBadge.classList.toggle('hidden', !(challenge || power));
+  challengeBadge.textContent = power ? `¡${POWER_NAMES[next.type]}!` : '¡RETO!';
+  nextCanvas.classList.toggle('challenge', challenge || power);
   if (gameOver) return; // game ended: show an empty preview
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
@@ -262,10 +374,21 @@ function togglePause() {
   }
 }
 
+function updateFreezeBadge() {
+  freezeBadge.classList.toggle('hidden', freezeLeft <= 0);
+  if (freezeLeft > 0) freezeBadge.textContent = `❄ ${(freezeLeft / 1000).toFixed(1)}s`;
+}
+
 function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
-  dropAccum += dt;
+  if (freezeLeft > 0) {
+    freezeLeft = Math.max(0, freezeLeft - dt);
+    dropAccum = 0; // gravity is suspended while frozen
+    updateFreezeBadge();
+  } else {
+    dropAccum += dt;
+  }
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
@@ -289,6 +412,9 @@ function init() {
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
+  pendingPower = false;
+  freezeLeft = 0;
+  updateFreezeBadge();
   lastTime = performance.now();
   next = randomPiece();
   spawn();
