@@ -14,8 +14,8 @@
   --overlay-bg: var(--overlay-bg);
   --board-shadow: var(--board-shadow);
   --danger: #e57373;
-  --on-accent: #0f0f17;
-}
+  --overlay-bg: rgba(10, 10, 20, 0.75);
+  --board-shadow: rgba(0, 0, 0, 0.6);
 
 [data-theme="light"] {
   --bg: #f2f3f7;
