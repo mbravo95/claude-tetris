@@ -99,6 +99,8 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
 
+Debajo de los controles hay un botón **Mejores puntajes** que pausa la partida y muestra el top 10 (puntaje, nivel y fecha), guardado en `localStorage` (clave `tetris-scores`). Solo se guardan las 10 mejores puntuaciones (no las de 0); se cierra con el botón o con Esc. También se puede abrir desde el overlay de pausa o game over.
+
 Debajo de los controles hay un botón para alternar entre modo oscuro (por defecto) y modo claro. La elección se guarda en `localStorage`; las piezas conservan sus colores en ambos temas.
 
 ---
