@@ -45,6 +45,10 @@
           <span class="label">LEVEL</span>
           <span class="value" id="level">1</span>
         </div>
+        <div class="panel-section">
+          <span class="label">COMBO</span>
+          <span class="value" id="combo">0</span>
+        </div>
 
         <div class="panel-section">
           <span class="label">NEXT</span>
@@ -82,13 +86,28 @@
         <button id="ability-cancel" class="ability-cancel" type="button">Cancelar (Esc)</button>
       </div>
       <div id="scores-menu" class="scores-menu hidden">
-        <p class="ability-title">TOP 10</p>
+        <p class="ability-title">TOP 5</p>
         <ol id="scores-list" class="scores-list"></ol>
+        <p id="scores-stats" class="records-stats"></p>
+        <button class="ability-cancel records-reset" type="button">Borrar récords</button>
         <button id="scores-close" class="ability-cancel" type="button">Cerrar (Esc)</button>
       </div>
       <div id="overlay-box" class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <form id="name-form" class="name-form hidden" autocomplete="off">
+          <label id="name-msg" for="player-name"></label>
+          <div class="name-row">
+            <input id="player-name" type="text" maxlength="12" placeholder="Tu nombre" />
+            <button type="submit" class="name-save">Guardar</button>
+          </div>
+        </form>
+        <div id="records-box" class="records-box hidden">
+          <p class="records-title">TOP 5</p>
+          <ol id="records-list" class="scores-list"></ol>
+          <p id="records-stats" class="records-stats"></p>
+          <button class="ability-cancel records-reset" type="button">Borrar récords</button>
+        </div>
         <button id="resume-btn" class="hidden">Reanudar</button>
         <button id="restart-btn">Reiniciar</button>
         <button id="scores-open" class="ability-cancel" type="button">Mejores puntajes</button>

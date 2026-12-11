@@ -99,7 +99,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
 
-Debajo de los controles hay un botón **Mejores puntajes** que pausa la partida y muestra el top 10 (puntaje, nivel y fecha), guardado en `localStorage` (clave `tetris-scores`). Solo se guardan las 10 mejores puntuaciones (no las de 0); se cierra con el botón o con Esc. También se puede abrir desde el overlay de pausa o game over.
+Al abrir el juego aparece una pantalla de inicio con la tabla de **récords** (Top 5) y el botón Jugar. Si al terminar la partida tu puntaje entra al Top 5, se pide un nombre (hasta 12 caracteres; Enter o Guardar) y tu fila queda resaltada. La tabla guarda nombre, puntaje, nivel y líneas, y muestra además el **mejor combo** (piezas consecutivas que limpian línea; hay un contador COMBO en el panel) y las **líneas máximas** logradas. Todo se guarda en `localStorage` (clave `tetris-records`; los puntajes viejos de `tetris-scores` se importan una vez). El botón **Borrar récords** (dos clics para confirmar) la vacía. También se puede abrir con **Mejores puntajes** (pausa la partida) o desde el overlay; se cierra con el botón o con Esc.
 
 Debajo de los controles hay un botón para alternar entre modo oscuro (por defecto) y modo claro. La elección se guarda en `localStorage`; las piezas conservan sus colores en ambos temas.
 
