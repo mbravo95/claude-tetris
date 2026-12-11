@@ -25,7 +25,7 @@ No hay build. Servir la carpeta y abrir `http://localhost:8000`:
 
 ## Acoplamientos a tener en cuenta
 
-- `game.js` toma por id los elementos de `index.html` (`board`, `next-canvas`, `score`, `lines`, `level`, `freeze-badge`, `slow-badge`, `queue-canvas`, `queue-section`, `hold-canvas`, `energy-bar`, `energy-fill`, `energy-hint`, `ability-menu`, `ability-cancel`, `.ability-btn` (5 botones, orden = `ABILITIES`), `overlay-box`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`). Renombrar un id exige cambiar ambos archivos.
+- `game.js` toma por id los elementos de `index.html` (`board`, `next-canvas`, `score`, `lines`, `level`, `freeze-badge`, `slow-badge`, `queue-canvas`, `queue-section`, `hold-canvas`, `energy-bar`, `energy-fill`, `energy-hint`, `ability-menu`, `ability-cancel`, `.ability-btn` (5 botones, orden = `ABILITIES`), `overlay-box`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`, `resume-btn`). Renombrar un id exige cambiar ambos archivos.
 - El tamaño del `<canvas id="board">` (300×600) debe ser `COLS*BLOCK × ROWS*BLOCK`; `#next-canvas` (120×120) asume una grilla de 4×4 con celdas de 30 px (`NB` en `drawNext`).
 
 ## Convenciones

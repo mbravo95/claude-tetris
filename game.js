@@ -69,6 +69,7 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const resumeBtn = document.getElementById('resume-btn');
 const themeBtn = document.getElementById('theme-btn');
 const challengeBadge = document.getElementById('challenge-badge');
 const freezeBadge = document.getElementById('freeze-badge');
@@ -553,6 +554,7 @@ function endGame() {
   drawQueue();
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  resumeBtn.classList.add('hidden');
   overlay.classList.remove('hidden');
 }
 
@@ -560,12 +562,14 @@ function togglePause() {
   if (gameOver || menuOpen) return;
   paused = !paused;
   if (!paused) {
+    overlay.classList.add('hidden');
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
+    resumeBtn.classList.remove('hidden');
     overlay.classList.remove('hidden');
   }
 }
@@ -622,6 +626,7 @@ function init() {
   menuOpen = false;
   abilityMenu.classList.add('hidden');
   overlayBox.classList.remove('hidden');
+  resumeBtn.classList.add('hidden');
   updateFreezeBadge();
   updateSlowBadge();
   updateEnergyBar();
@@ -696,6 +701,10 @@ themeBtn.addEventListener('click', () => {
 });
 
 restartBtn.addEventListener('click', init);
+resumeBtn.addEventListener('click', () => {
+  resumeBtn.blur(); // keep Space/Enter from re-triggering the button
+  togglePause();
+});
 abilityButtons.forEach((btn, i) => btn.addEventListener('click', () => {
   useAbility(i);
   btn.blur(); // keep keyboard input going to the game
