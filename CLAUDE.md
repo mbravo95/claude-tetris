@@ -22,11 +22,12 @@ No hay build. Servir la carpeta y abrir `http://localhost:8000`:
 - Ciclo: `loop()` (requestAnimationFrame) acumula `dt` y baja la pieza cada `dropInterval` ms; al no poder bajar → `lockPiece()` = `merge()` → `clearLines()` → `spawn()`. `spawn()` llama a `endGame()` si la pieza nueva ya colisiona.
 - Habilidades de energía: `clearLines()` carga `energy`; con la barra llena la tecla E abre `#ability-menu` (dentro de `#overlay`, pausa vía `menuOpen`) y `ABILITIES[i]` define `available()`/`use()`. `lockPiece()` guarda `lastSnapshot` para Deshacer. Ralentizar (`slowLeft`) y Congelar (`freezeLeft`) se descuentan en `loop()`.
 - Top 10: `endGame()` llama a `saveScore()` (clave `SCORES_KEY` en `localStorage`, objetos `{score, level, date}`); `openScores()`/`closeScores()` muestran `#scores-menu` en el overlay (flag `scoresOpen`, bloquea teclas y `togglePause`).
+- Skins: `SKINS` mapea `retro|neon|pastel|pixel` a `{colors, drawCell}`; `drawBlock()` delega en `skin.drawCell` (el ícono de power-up es común). `applySkin()` guarda `SKIN_KEY` en `localStorage`, fija `data-skin` en `<html>` (variables CSS en `style.css`) y llama a `redrawAll()`, que redibuja a mano porque el rAF está cancelado en pausa/game over. Es un eje independiente del tema claro/oscuro.
 - Pausa y game over cancelan el rAF vía `animId` y reutilizan el mismo overlay (`#overlay`, clase `.hidden`).
 
 ## Acoplamientos a tener en cuenta
 
-- `game.js` toma por id los elementos de `index.html` (`board`, `next-canvas`, `score`, `lines`, `level`, `freeze-badge`, `slow-badge`, `queue-canvas`, `queue-section`, `hold-canvas`, `energy-bar`, `energy-fill`, `energy-hint`, `ability-menu`, `ability-cancel`, `.ability-btn` (5 botones, orden = `ABILITIES`), `overlay-box`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`, `resume-btn`, `scores-btn`, `scores-open`, `scores-menu`, `scores-list`, `scores-close`). Renombrar un id exige cambiar ambos archivos.
+- `game.js` toma por id los elementos de `index.html` (`board`, `next-canvas`, `score`, `lines`, `level`, `freeze-badge`, `slow-badge`, `queue-canvas`, `queue-section`, `hold-canvas`, `energy-bar`, `energy-fill`, `energy-hint`, `ability-menu`, `ability-cancel`, `.ability-btn` (5 botones, orden = `ABILITIES`), `overlay-box`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`, `resume-btn`, `scores-btn`, `scores-open`, `scores-menu`, `scores-list`, `scores-close`, `skin-select`). Renombrar un id exige cambiar ambos archivos.
 - El tamaño del `<canvas id="board">` (300×600) debe ser `COLS*BLOCK × ROWS*BLOCK`; `#next-canvas` (120×120) asume una grilla de 4×4 con celdas de 30 px (`NB` en `drawNext`).
 
 ## Convenciones
