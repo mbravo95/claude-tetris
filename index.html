@@ -65,6 +65,7 @@
             <li><kbd>C</kbd> sacar reserva</li>
             <li><kbd>P</kbd> pausa</li>
           </ul>
+          <button id="scores-btn" class="theme-toggle" type="button">🏆 Mejores puntajes</button>
           <button id="theme-btn" class="theme-toggle" type="button" aria-label="Cambiar tema claro/oscuro">☀ Modo claro</button>
         </div>
       </aside>
@@ -80,11 +81,17 @@
         <button class="ability-btn" type="button" data-ability="4"><kbd>5</kbd> Reservar pieza</button>
         <button id="ability-cancel" class="ability-cancel" type="button">Cancelar (Esc)</button>
       </div>
+      <div id="scores-menu" class="scores-menu hidden">
+        <p class="ability-title">TOP 10</p>
+        <ol id="scores-list" class="scores-list"></ol>
+        <button id="scores-close" class="ability-cancel" type="button">Cerrar (Esc)</button>
+      </div>
       <div id="overlay-box" class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
         <button id="resume-btn" class="hidden">Reanudar</button>
         <button id="restart-btn">Reiniciar</button>
+        <button id="scores-open" class="ability-cancel" type="button">Mejores puntajes</button>
       </div>
     </div>
   </div>

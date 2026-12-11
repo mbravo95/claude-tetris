@@ -85,12 +85,21 @@ const energyHint = document.getElementById('energy-hint');
 const overlayBox = document.getElementById('overlay-box');
 const abilityMenu = document.getElementById('ability-menu');
 const abilityCancel = document.getElementById('ability-cancel');
+const scoresBtn = document.getElementById('scores-btn');
+const scoresOpenBtn = document.getElementById('scores-open');
+const scoresMenu = document.getElementById('scores-menu');
+const scoresList = document.getElementById('scores-list');
+const scoresClose = document.getElementById('scores-close');
 const abilityButtons = document.querySelectorAll('.ability-btn');
 
 const THEME_KEY = 'tetris-theme';
+const SCORES_KEY = 'tetris-scores';
+const MAX_SCORES = 10;
 let gridColor = '#22222e';
 
 let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, pendingPower, freezeLeft;
+let scoresOpen = false;
+let lastSavedDate = null;
 let energy, previewLeft, slowLeft, lastSnapshot, hold, menuOpen;
 
 function createBoard() {
@@ -544,8 +553,69 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+function loadScores() {
+  try {
+    const data = JSON.parse(localStorage.getItem(SCORES_KEY));
+    if (!Array.isArray(data)) return [];
+    return data.filter(s => s && Number.isFinite(s.score) && Number.isFinite(s.level) && typeof s.date === 'string');
+  } catch (e) {
+    return [];
+  }
+}
+
+// Stores the score only if it makes the top MAX_SCORES (score 0 is ignored)
+function saveScore() {
+  lastSavedDate = null;
+  if (score <= 0) return;
+  const entry = { score, level, date: new Date().toISOString() };
+  const list = loadScores();
+  list.push(entry);
+  list.sort((a, b) => b.score - a.score);
+  if (list.indexOf(entry) >= MAX_SCORES) return;
+  list.length = Math.min(list.length, MAX_SCORES);
+  lastSavedDate = entry.date;
+  try { localStorage.setItem(SCORES_KEY, JSON.stringify(list)); } catch (e) { /* storage unavailable */ }
+}
+
+function renderScores() {
+  scoresList.textContent = '';
+  const list = loadScores();
+  if (list.length === 0) {
+    const li = document.createElement('li');
+    li.className = 'scores-empty';
+    li.textContent = 'Todavía no hay puntajes';
+    scoresList.appendChild(li);
+    return;
+  }
+  list.forEach(s => {
+    const li = document.createElement('li');
+    if (gameOver && s.date === lastSavedDate) li.className = 'scores-current';
+    const d = new Date(s.date);
+    const dateText = isNaN(d) ? '' : d.toLocaleDateString('es');
+    li.textContent = `${s.score.toLocaleString()} · Nivel ${s.level} · ${dateText}`;
+    scoresList.appendChild(li);
+  });
+}
+
+function openScores() {
+  if (scoresOpen || menuOpen) return;
+  if (!gameOver && !paused) togglePause();
+  scoresOpen = true;
+  renderScores();
+  overlayBox.classList.add('hidden');
+  scoresMenu.classList.remove('hidden');
+}
+
+function closeScores() {
+  if (!scoresOpen) return;
+  scoresOpen = false;
+  scoresMenu.classList.add('hidden');
+  overlayBox.classList.remove('hidden');
+}
+
 function endGame() {
   gameOver = true;
+  saveScore();
   cancelAnimationFrame(animId);
   menuOpen = false;
   abilityMenu.classList.add('hidden');
@@ -559,7 +629,7 @@ function endGame() {
 }
 
 function togglePause() {
-  if (gameOver || menuOpen) return;
+  if (gameOver || menuOpen || scoresOpen) return;
   paused = !paused;
   if (!paused) {
     overlay.classList.add('hidden');
@@ -624,6 +694,8 @@ function init() {
   lastSnapshot = null;
   hold = null;
   menuOpen = false;
+  scoresOpen = false;
+  scoresMenu.classList.add('hidden');
   abilityMenu.classList.add('hidden');
   overlayBox.classList.remove('hidden');
   resumeBtn.classList.add('hidden');
@@ -649,6 +721,10 @@ function handleMenuKey(e) {
 }
 
 document.addEventListener('keydown', e => {
+  if (scoresOpen) {
+    if (e.code === 'Escape') closeScores();
+    return;
+  }
   if (e.code === 'KeyP') { togglePause(); return; }
   if (menuOpen) { handleMenuKey(e); return; }
   if (paused || gameOver) return;
@@ -701,6 +777,14 @@ themeBtn.addEventListener('click', () => {
 });
 
 restartBtn.addEventListener('click', init);
+[scoresBtn, scoresOpenBtn].forEach(b => b.addEventListener('click', () => {
+  openScores();
+  b.blur(); // keep keyboard input going to the game
+}));
+scoresClose.addEventListener('click', () => {
+  closeScores();
+  scoresClose.blur();
+});
 resumeBtn.addEventListener('click', () => {
   resumeBtn.blur(); // keep Space/Enter from re-triggering the button
   togglePause();
