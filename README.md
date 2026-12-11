@@ -55,6 +55,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Menú de pausa** (**P** o **Esc**): Reanudar, Reiniciar, Ver controles y Nivel inicial (1–10, vale para la próxima partida). Mientras está abierto los inputs del juego quedan bloqueados, y tras reanudar se ignoran las teclas ~250 ms para evitar movimientos accidentales. **Game Over** con opción de reinicio.
+- **Skins visuales**: selector en el panel derecho (Retro, Neón con *glow*, Pastel con bordes redondeados, Pixel art con textura); se recuerda en `localStorage` y cambia sin recargar.
 
 ---
 

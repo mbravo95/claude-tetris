@@ -36,6 +36,50 @@
   --on-accent: #ffffff;
 }
 
+/* Skins: after the light theme so they win on equal specificity */
+[data-skin="neon"] {
+  --bg: #000;
+  --text: #d8f8ff;
+  --surface: #000;
+  --border: #0ff;
+  --grid: #0b1d24;
+  --label: #3fb8c8;
+  --accent: #0ff;
+  --accent-hover: #8ffcff;
+  --muted: #6fa8b3;
+  --kbd-bg: #04141a;
+  --kbd-border: #0a5560;
+  --kbd-text: #7fe8f5;
+  --overlay-bg: rgba(0, 0, 0, 0.8);
+  --board-shadow: rgba(0, 255, 255, 0.35);
+  --on-accent: #000;
+}
+
+[data-skin="pastel"] {
+  --grid: #e9e4f0;
+  --border: #d9cfe8;
+  --accent: #b39ddb;
+  --accent-hover: #9575cd;
+  --on-accent: #fff;
+}
+
+[data-skin="pastel"]:not([data-theme="light"]) {
+  --grid: #2a2735;
+  --border: #3d3752;
+}
+
+[data-skin="pixel"] {
+  --grid: #3a3a4e;
+}
+
+[data-skin="pixel"][data-theme="light"] {
+  --grid: #cfd2e0;
+}
+
+[data-skin="pixel"] canvas {
+  image-rendering: pixelated;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -224,6 +268,11 @@ kbd {
   font-size: 12px;
   cursor: pointer;
   transition: background 0.15s;
+}
+
+select.theme-toggle {
+  width: 100%;
+  font-family: inherit;
 }
 
 .theme-toggle:hover {
