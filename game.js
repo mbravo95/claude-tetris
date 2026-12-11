@@ -100,6 +100,10 @@ const recordsList = document.getElementById('records-list');
 const recordsStats = document.getElementById('records-stats');
 const resetBtns = document.querySelectorAll('.records-reset');
 const abilityButtons = document.querySelectorAll('.ability-btn');
+const controlsOpenBtn = document.getElementById('controls-open');
+const controlsMenu = document.getElementById('controls-menu');
+const controlsClose = document.getElementById('controls-close');
+const startLevelSelect = document.getElementById('start-level');
 
 const THEME_KEY = 'tetris-theme';
 const OLD_SCORES_KEY = 'tetris-scores'; // legacy anonymous top 10, migrated once
@@ -108,6 +112,8 @@ const NAME_KEY = 'tetris-player-name';
 const MAX_RECORDS = 5;
 const MAX_NAME_LEN = 12;
 const DEFAULT_NAME = 'Jugador';
+const MAX_START_LEVEL = 10;
+const RESUME_LOCK_MS = 250;
 let gridColor = '#22222e';
 
 let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, pendingPower, freezeLeft;
@@ -117,6 +123,9 @@ let pendingEntry = null;         // qualifying record waiting for the player's n
 let lastSavedDate = null;        // date key of the record to highlight
 let newBestCombo = false, newMaxLines = false;
 let resetTimer = null;
+let controlsOpen = false;
+let startLevel = 1;              // level used by the next init(); changed from the pause menu
+let inputLockUntil = 0;          // game keys ignored until this timestamp (after resuming)
 let energy, previewLeft, slowLeft, lastSnapshot, hold, menuOpen;
 
 function createBoard() {
@@ -268,8 +277,8 @@ function clearLines() {
     if (Math.floor(lines / POWER_EVERY) > Math.floor(prevLines / POWER_EVERY)) pendingPower = true;
     energy = Math.min(ENERGY_MAX, energy + (ENERGY_PER_LINES[cleared] || 0));
     updateEnergyBar();
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
     combo++;
     maxCombo = Math.max(maxCombo, combo);
     updateHUD();
@@ -277,6 +286,10 @@ function clearLines() {
     combo = 0;
     updateHUD();
   }
+}
+
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
 }
 
 function ghostY() {
@@ -698,7 +711,7 @@ function resetRecords() {
 }
 
 function openScores() {
-  if (scoresOpen || menuOpen) return;
+  if (scoresOpen || controlsOpen || menuOpen) return;
   if (!gameOver && !paused) togglePause();
   scoresOpen = true;
   refreshRecordsViews();
@@ -710,6 +723,21 @@ function closeScores() {
   if (!scoresOpen) return;
   scoresOpen = false;
   scoresMenu.classList.add('hidden');
+  overlayBox.classList.remove('hidden');
+}
+
+function openControls() {
+  if (controlsOpen || scoresOpen || menuOpen) return;
+  if (!gameOver && !paused) togglePause();
+  controlsOpen = true;
+  overlayBox.classList.add('hidden');
+  controlsMenu.classList.remove('hidden');
+}
+
+function closeControls() {
+  if (!controlsOpen) return;
+  controlsOpen = false;
+  controlsMenu.classList.add('hidden');
   overlayBox.classList.remove('hidden');
 }
 
@@ -768,15 +796,17 @@ function showStartScreen() {
 }
 
 function togglePause() {
-  if (gameOver || menuOpen || scoresOpen) return;
+  if (gameOver || menuOpen || scoresOpen || controlsOpen) return;
   paused = !paused;
   if (!paused) {
     overlay.classList.add('hidden');
+    inputLockUntil = performance.now() + RESUME_LOCK_MS;
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
+    startLevelSelect.value = String(startLevel);
     overlayScore.textContent = '';
     resumeBtn.classList.remove('hidden');
     overlay.classList.remove('hidden');
@@ -821,7 +851,7 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = startLevel;
   combo = 0;
   maxCombo = 0;
   newBestCombo = false;
@@ -833,7 +863,7 @@ function init() {
   restartBtn.textContent = 'Reiniciar';
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   pendingPower = false;
   freezeLeft = 0;
@@ -844,6 +874,9 @@ function init() {
   hold = null;
   menuOpen = false;
   scoresOpen = false;
+  controlsOpen = false;
+  inputLockUntil = 0;
+  controlsMenu.classList.add('hidden');
   scoresMenu.classList.add('hidden');
   abilityMenu.classList.add('hidden');
   overlayBox.classList.remove('hidden');
@@ -875,9 +908,16 @@ document.addEventListener('keydown', e => {
     if (e.code === 'Escape') closeScores();
     return;
   }
+  if (controlsOpen) {
+    if (e.code === 'Escape') closeControls();
+    return;
+  }
   if (e.code === 'KeyP') { togglePause(); return; }
   if (menuOpen) { handleMenuKey(e); return; }
+  if (e.code === 'Escape') { togglePause(); return; }
   if (paused || gameOver) return;
+  // block game keys right after resuming (held keys / auto-repeat)
+  if (performance.now() < inputLockUntil) return;
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -934,6 +974,19 @@ restartBtn.addEventListener('click', init);
 scoresClose.addEventListener('click', () => {
   closeScores();
   scoresClose.blur();
+});
+controlsOpenBtn.addEventListener('click', () => {
+  openControls();
+  controlsOpenBtn.blur();
+});
+controlsClose.addEventListener('click', () => {
+  closeControls();
+  controlsClose.blur();
+});
+startLevelSelect.addEventListener('change', () => {
+  const n = Number(startLevelSelect.value);
+  startLevel = Math.min(MAX_START_LEVEL, Math.max(1, n || 1));
+  startLevelSelect.blur(); // keep keyboard input going to the game
 });
 resumeBtn.addEventListener('click', () => {
   resumeBtn.blur(); // keep Space/Enter from re-triggering the button
