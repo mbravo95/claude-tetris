@@ -54,7 +54,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Pausa** (con botón Reanudar) y **Game Over** con opción de reinicio.
+- **Menú de pausa** (**P** o **Esc**): Reanudar, Reiniciar, Ver controles y Nivel inicial (1–10, vale para la próxima partida). Mientras está abierto los inputs del juego quedan bloqueados, y tras reanudar se ignoran las teclas ~250 ms para evitar movimientos accidentales. **Game Over** con opción de reinicio.
 
 ---
 
@@ -97,7 +97,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` / `Esc` | Pausar / reanudar               |
 
 Debajo de los controles hay un botón **Mejores puntajes** que pausa la partida y muestra el top 10 (puntaje, nivel y fecha), guardado en `localStorage` (clave `tetris-scores`). Solo se guardan las 10 mejores puntuaciones (no las de 0); se cierra con el botón o con Esc. También se puede abrir desde el overlay de pausa o game over.
 

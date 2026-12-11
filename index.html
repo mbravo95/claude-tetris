@@ -63,7 +63,7 @@
             <li><kbd>Space</kbd> caída</li>
             <li><kbd>E</kbd> habilidad</li>
             <li><kbd>C</kbd> sacar reserva</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
           </ul>
           <button id="scores-btn" class="theme-toggle" type="button">🏆 Mejores puntajes</button>
           <button id="theme-btn" class="theme-toggle" type="button" aria-label="Cambiar tema claro/oscuro">☀ Modo claro</button>
@@ -86,12 +86,34 @@
         <ol id="scores-list" class="scores-list"></ol>
         <button id="scores-close" class="ability-cancel" type="button">Cerrar (Esc)</button>
       </div>
+      <div id="controls-menu" class="scores-menu hidden">
+        <p class="ability-title">CONTROLES</p>
+        <ul class="controls-list">
+          <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+          <li><kbd>↑</kbd> / <kbd>X</kbd> rotar</li>
+          <li><kbd>↓</kbd> bajar</li>
+          <li><kbd>Space</kbd> caída</li>
+          <li><kbd>E</kbd> habilidad</li>
+          <li><kbd>C</kbd> sacar reserva</li>
+          <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+        </ul>
+        <button id="controls-close" class="ability-cancel" type="button">Cerrar (Esc)</button>
+      </div>
       <div id="overlay-box" class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
         <button id="resume-btn" class="hidden">Reanudar</button>
         <button id="restart-btn">Reiniciar</button>
+        <button id="controls-open" class="ability-cancel" type="button">Ver controles</button>
         <button id="scores-open" class="ability-cancel" type="button">Mejores puntajes</button>
+        <label class="start-level">Nivel inicial (próxima partida)
+          <select id="start-level">
+            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+            <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+            <option value="10">10</option>
+          </select>
+        </label>
       </div>
     </div>
   </div>
