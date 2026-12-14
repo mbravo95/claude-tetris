@@ -20,7 +20,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
-    - [3. `game.js`](#3-gamejs)
+    - [3. `js/`](#3-js)
     - [Flujo del juego](#flujo-del-juego)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
@@ -122,9 +122,9 @@ Define la estructura visual:
 
 Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
 
-### 3. `game.js`
+### 3. `js/`
 
-Contiene toda la lógica del juego. A grandes rasgos:
+Contiene la lógica del juego, dividida en scripts clásicos (sin módulos) que comparten el scope global y se cargan en este orden desde `index.html`: `config.js` (constantes, refs al DOM, estado), `board.js` (reglas del tablero), `powers.js` (power-ups), `abilities.js` (energía y habilidades), `render.js` (skins y dibujo), `records.js` (récords), `ui.js` (menús, teclado y botones) y `main.js` (`init`, `loop`, `endGame` y arranque). A grandes rasgos:
 
 - **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–13) que identifica la pieza (8 = tuerca, 9–13 = power-ups, que nunca se fijan en el tablero).
 - **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
@@ -176,15 +176,23 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
-└── README.md
+├── README.md
+└── js/             # Lógica del Tetris, un archivo por responsabilidad
+    ├── config.js     # Constantes, refs al DOM y estado global
+    ├── board.js      # Piezas, colisiones, líneas, spawn
+    ├── powers.js     # Power-ups
+    ├── abilities.js  # Energía y habilidades
+    ├── render.js     # Skins y dibujo en canvas
+    ├── records.js    # Récords (localStorage)
+    ├── ui.js         # Menús, pausa, tema y eventos
+    └── main.js       # init, loop, endGame y arranque
 ```
 
 ---
 
 ## Personalización
 
-Algunos parámetros fáciles de tunear en `game.js`:
+Algunos parámetros fáciles de tunear en `js/config.js` (`COLORS` está en `js/render.js`):
 
 | Constante      | Significado                              | Por defecto           |
 | -------------- | ---------------------------------------- | --------------------- |
