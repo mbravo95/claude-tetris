@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Qué es
 
-Tetris jugable en HTML5 Canvas + JavaScript vanilla. Proyecto educativo / de práctica. Sin dependencias, sin `package.json`, sin bundler, sin tests, sin linter. El README (en español) documenta controles, puntuación y constantes ajustables: no duplicarlo acá.
+Tetris jugable en HTML5 Canvas + JavaScript vanilla. Proyecto educativo / de práctica. Sin dependencias, sin `package.json`, sin bundler, sin linter. Las pruebas viven en `tests/` y tampoco necesitan dependencias. El README (en español) documenta controles, puntuación y constantes ajustables: no duplicarlo acá.
 
 ## Correr
 
@@ -12,7 +12,15 @@ No hay build. Servir la carpeta y abrir `http://localhost:8000`:
 
     python3 -m http.server 8000
 
-(También funciona abrir `index.html` directamente.) No hay suite de tests: verificar los cambios jugando en el navegador.
+(También funciona abrir `index.html` directamente.) Para verificar cambios correr la suite: `python3 tests/run.py` (Chrome headless, tarda ~15 s, sale con código ≠ 0 si algo falla) o abrir `http://localhost:8000/tests/` con el servidor levantado. Además conviene jugar un rato en el navegador.
+
+## Pruebas
+
+- `tests/index.html` es el runner: por cada prueba abre un `<iframe>` nuevo con el `index.html` real (estado limpio) e inyecta `harness.js` + `<área>.test.js`. Las pruebas comparten el scope global con los scripts del juego, así que llaman a sus funciones y leen sus variables (`board`, `current`, `score`…) directamente. Necesita http (no anda por `file://`).
+- Nada se simula: las teclas son `KeyboardEvent` reales sobre `document`, los botones se pulsan con `.click()` y los récords usan el `localStorage` real (el runner guarda y restaura las claves `tetris-*`). Lo único fijado es el tiempo (`tick(ms)` llama al `loop()` real con timestamps controlados y cancela el rAF) y el azar (`setRandom(...)` reemplaza `Math.random`: 0.5 → pieza S, 0.2 → O, 0 → tuerca).
+- Archivos: `board` (reglas, líneas, niveles, tuerca, game over), `powers`, `abilities` (energía y las 5 habilidades), `records`, `ui` (pausa, menús, tema, skins, dibujo en canvas). Helpers en `harness.js`: `startGame`, `press`, `tick`, `setBoard`/`boardRows` (tablero en texto), `spawnPiece`, `clearLinesWithI(n)`, `fillEnergy`, `playToGameOver`, `loadGame`.
+- Los valores esperados están escritos a mano (ej. 2 líneas en nivel 3 = 900 + caída), no recalculados con la fórmula del juego. Al agregar una prueba, mantener ese criterio.
+- `tests/run.py` corre Chrome en tiempo real (no `--virtual-time-budget`: congela `requestAnimationFrame`) y recibe el resultado por un POST a `/__report`.
 
 ## Arquitectura
 

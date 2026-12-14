@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tetris — pruebas</title>
+  <style>
+    body { font: 14px/1.5 monospace; margin: 1.5rem; background: #14141c; color: #ddd; }
+    h1 { font-size: 1.2rem; }
+    #summary { font-weight: bold; }
+    .pass { color: #81c784; }
+    .fail { color: #e57373; }
+    pre.err { margin: 0 0 .5rem 1.5rem; color: #e57373; white-space: pre-wrap; }
+    h2 { font-size: 1rem; margin: 1rem 0 .25rem; color: #90caf9; }
+    iframe { position: absolute; left: -10000px; top: 0; width: 900px; height: 700px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>Pruebas del Tetris</h1>
+  <p id="summary" data-done="false" data-failed="-1">Corriendo…</p>
+  <div id="results"></div>
+  <pre id="report" hidden></pre>
+
+  <script>
+    'use strict';
+    // Runs every test file against the real ../index.html. Each test gets its own iframe
+    // (fresh page, fresh game state); the suite needs to be served over http.
+    const FILES = ['board', 'powers', 'abilities', 'records', 'ui'];
+    const PREFIX = 'tetris-';
+    const frames = new Set();
+
+    const gameKeys = () => Object.keys(localStorage).filter(k => k.startsWith(PREFIX));
+    function clearGameStorage() { gameKeys().forEach(k => localStorage.removeItem(k)); }
+
+    // Used by the tests (through harness.js) to open another copy of the page.
+    window.__loadGame = () => new Promise((resolve, reject) => {
+      const f = document.createElement('iframe');
+      f.onload = () => resolve(f.contentWindow);
+      f.onerror = () => reject(new Error('no se pudo cargar ../index.html'));
+      f.src = '../index.html';
+      document.body.appendChild(f);
+      frames.add(f);
+    });
+
+    function inject(win, src) {
+      return new Promise((resolve, reject) => {
+        const s = win.document.createElement('script');
+        s.src = new URL(src, location.href).href;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('no se pudo cargar ' + src));
+        win.document.body.appendChild(s);
+      });
+    }
+
+    async function freshFrame(file) {
+      clearGameStorage();
+      const win = await window.__loadGame();
+      await inject(win, 'harness.js');
+      await inject(win, file + '.test.js');
+      return win;
+    }
+
+    function dropFrames() { frames.forEach(f => f.remove()); frames.clear(); }
+
+    function show(file, name, res) {
+      const results = document.getElementById('results');
+      const line = document.createElement('div');
+      line.className = res.ok ? 'pass' : 'fail';
+      line.textContent = `${res.ok ? '✔' : '✘'} ${file} › ${name}`;
+      results.appendChild(line);
+      if (!res.ok) {
+        const pre = document.createElement('pre');
+        pre.className = 'err';
+        pre.textContent = res.error;
+        results.appendChild(pre);
+      }
+    }
+
+    async function main() {
+      const saved = gameKeys().map(k => [k, localStorage.getItem(k)]);
+      const report = [];
+      let passed = 0, failed = 0;
+      try {
+        for (const file of FILES) {
+          const heading = document.createElement('h2');
+          heading.textContent = file + '.test.js';
+          document.getElementById('results').appendChild(heading);
+          let names;
+          try {
+            const probe = await freshFrame(file);
+            names = probe.__names();
+          } catch (e) {
+            failed++;
+            show(file, '(carga del archivo)', { ok: false, error: String(e) });
+            report.push(`FAIL ${file} › (carga del archivo): ${e}`);
+            continue;
+          } finally {
+            dropFrames();
+          }
+          for (const name of names) {
+            let res;
+            try {
+              const win = await freshFrame(file);
+              res = await win.__run(name);
+            } catch (e) {
+              res = { ok: false, error: String(e) };
+            } finally {
+              dropFrames();
+            }
+            if (res.ok) passed++; else { failed++; report.push(`FAIL ${file} › ${name}\n${res.error}`); }
+            show(file, name, res);
+          }
+        }
+      } finally {
+        clearGameStorage();
+        saved.forEach(([k, v]) => localStorage.setItem(k, v));
+      }
+      const summary = document.getElementById('summary');
+      summary.textContent = `${passed} pasaron, ${failed} fallaron (${passed + failed} pruebas)`;
+      summary.className = failed ? 'fail' : 'pass';
+      summary.dataset.failed = String(failed);
+      summary.dataset.passed = String(passed);
+      summary.dataset.done = 'true';
+      document.getElementById('report').textContent = report.join('\n');
+      document.title = (failed ? '✘ ' : '✔ ') + document.title;
+      // tests/run.py listens for this; a plain static server just answers an error, which is fine
+      fetch('/__report', {
+        method: 'POST',
+        body: JSON.stringify({ passed, failed, report: report.join('\n') }),
+      }).catch(() => {});
+    }
+
+    main();
+  </script>
+</body>
+</html>

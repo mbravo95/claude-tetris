@@ -25,6 +25,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
   - [Personalización](#personalización)
+  - [Pruebas](#pruebas)
   - [Licencia](#licencia)
 
 ---
@@ -177,6 +178,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
 ├── README.md
+├── tests/          # Pruebas (runner en el navegador + run.py)
 └── js/             # Lógica del Tetris, un archivo por responsabilidad
     ├── config.js     # Constantes, refs al DOM y estado global
     ├── board.js      # Piezas, colisiones, líneas, spawn
@@ -213,6 +215,18 @@ Algunos parámetros fáciles de tunear en `js/config.js` (`COLORS` está en `js/
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
+
+---
+
+## Pruebas
+
+La suite está en `tests/` y no necesita instalar nada. Carga el `index.html` real en un iframe por prueba y maneja el juego con teclas y clics reales (movimiento, rotación y wall kicks, limpieza de líneas, niveles, power-ups, habilidades de energía, récords, pausa y menús, tema y skins, dibujo en canvas).
+
+```bash
+python3 tests/run.py        # Chrome headless; código de salida ≠ 0 si algo falla
+```
+
+O con el servidor local (`python3 -m http.server 8000`) abrir `http://localhost:8000/tests/` y ver el resultado en pantalla.
 
 ---
 
