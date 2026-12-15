@@ -1,6 +1,6 @@
 # SPEC 01 — Quiz instantáneo como sexta habilidad de energía
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** Ninguna (extiende las habilidades de energía ya existentes en `js/abilities.js`)
 > **Date:** 2026-12-15
 > **Objective:** Agregar una sexta habilidad «Quiz» que, con la barra de energía llena, pausa el juego y plantea una pregunta de JavaScript de 4 opciones con 10 s de límite, y suma `500 × nivel` puntos si se acierta.
