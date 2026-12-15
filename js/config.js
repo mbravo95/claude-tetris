@@ -39,6 +39,9 @@ const QUEUE_SIZE = 5;       // pieces kept in the queue (NEXT + 4 more)
 const PREVIEW_PIECES = 5;   // how many spawns the "see next 5" ability lasts
 const SLOW_MS = 10000;      // duration of the slow-time ability
 const SLOW_FACTOR = 2;      // drop interval multiplier while slowed
+const QUIZ_MS = 10000;            // time limit for the quiz ability's question
+const QUIZ_BONUS_PER_LEVEL = 500; // quiz hit score = this * level
+const QUIZ_RESULT_MS = 1200;      // how long the quiz answer stays on screen before resuming
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
@@ -69,6 +72,11 @@ const energyHint = document.getElementById('energy-hint');
 const overlayBox = document.getElementById('overlay-box');
 const abilityMenu = document.getElementById('ability-menu');
 const abilityCancel = document.getElementById('ability-cancel');
+const quizMenu = document.getElementById('quiz-menu');
+const quizQuestionEl = document.getElementById('quiz-question');
+const quizTimerEl = document.getElementById('quiz-timer');
+const quizResultEl = document.getElementById('quiz-result');
+const quizOptions = document.querySelectorAll('.quiz-option');
 const scoresBtn = document.getElementById('scores-btn');
 const scoresOpenBtn = document.getElementById('scores-open');
 const scoresMenu = document.getElementById('scores-menu');
@@ -111,3 +119,9 @@ let controlsOpen = false;
 let startLevel = 1;              // level used by the next init(); changed from the pause menu
 let inputLockUntil = 0;          // game keys ignored until this timestamp (after resuming)
 let energy, previewLeft, slowLeft, lastSnapshot, hold, menuOpen;
+let quizOpen = false;            // a quiz is in progress (menuOpen is also true)
+let quizLeft = 0;                // ms left to answer
+let quizQuestion = null;         // current entry of QUIZ_QUESTIONS
+let quizAnimId = 0;              // own rAF for the countdown (the game's rAF is cancelled)
+let quizResultLeft = -1;         // ms left showing the result; -1 while still waiting for an answer
+let quizLast = 0;                // timestamp of the previous quiz frame

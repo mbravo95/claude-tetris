@@ -1,4 +1,4 @@
-// Energy bar and the five energy abilities (E opens the menu, 1-5 / buttons pick one, C releases the hold).
+// Energy bar and the six energy abilities (E opens the menu, 1-6 / buttons pick one, C releases the hold).
 // fillEnergy() earns the energy with two real line clears: lines = 7, score = 1364, combo = 2,
 // current = S (type 4) and a pending tint power-up (type 11) as the next piece.
 'use strict';
@@ -31,7 +31,7 @@ test('E sin la barra llena no abre el menú', () => {
   assert.equal(menuOpen, false);
 });
 
-test('E con la barra llena abre el menú, lo pausa todo y habilita las cinco habilidades', () => {
+test('E con la barra llena abre el menú, lo pausa todo y habilita las seis habilidades', () => {
   startGame();
   fillEnergy();
   assert.equal(score, 1364);
@@ -41,7 +41,7 @@ test('E con la barra llena abre el menú, lo pausa todo y habilita las cinco hab
   assert.ok(!abilityMenu.classList.contains('hidden'));
   assert.ok(overlayBox.classList.contains('hidden'), 'no se ve la caja de pausa');
   assert.ok(!overlay.classList.contains('hidden'));
-  assert.deepEqual([...abilityButtons].map(b => b.disabled), [false, false, false, false, false]);
+  assert.deepEqual([...abilityButtons].map(b => b.disabled), [false, false, false, false, false, false]);
   const x = current.x;
   press('ArrowLeft');
   assert.equal(current.x, x, 'las teclas de juego no mueven la pieza con el menú abierto');

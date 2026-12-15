@@ -181,6 +181,10 @@ abilityButtons.forEach((btn, i) => btn.addEventListener('click', () => {
   useAbility(i);
   btn.blur(); // keep keyboard input going to the game
 }));
+quizOptions.forEach((btn, i) => btn.addEventListener('click', () => {
+  answerQuiz(i);
+  btn.blur(); // keep keyboard input going to the game
+}));
 abilityCancel.addEventListener('click', () => {
   closeAbilityMenu();
   abilityCancel.blur();

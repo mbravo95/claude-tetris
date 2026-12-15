@@ -1,4 +1,4 @@
-// Energy bar and the five energy abilities, plus the ability menu.
+// Energy bar and the six energy abilities, plus the ability menu.
 'use strict';
 
 // ---- Energy abilities ----
@@ -98,13 +98,14 @@ const ABILITIES = [
   { available: () => true, use: abilitySlow },
   { available: () => lastSnapshot !== null, use: abilityUndo },
   { available: () => hold === null && !isPower(current.type), use: abilityHold },
+  { available: () => true, use: () => startQuiz() }, // quiz.js loads after this file
 ];
 
 function openAbilityMenu() {
   if (gameOver || paused || menuOpen || energy < ENERGY_MAX) return;
   menuOpen = true;
   cancelAnimationFrame(animId);
-  abilityButtons.forEach((btn, i) => { btn.disabled = !ABILITIES[i].available(); });
+  abilityButtons.forEach((btn, i) => { btn.disabled = !ABILITIES[i] || !ABILITIES[i].available(); });
   overlayBox.classList.add('hidden');
   abilityMenu.classList.remove('hidden');
   overlay.classList.remove('hidden');
@@ -127,11 +128,16 @@ function useAbility(i) {
   energy = 0;
   updateEnergyBar();
   updateHUD();
-  closeAbilityMenu();
+  if (!quizOpen) closeAbilityMenu(); // the quiz keeps the menu open until it finishes
 }
 
 function handleMenuKey(e) {
+  if (quizOpen) { // only 1-4 answer; Esc, E and the rest are ignored until the quiz ends
+    const q = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
+    if (q) answerQuiz(Number(q[1]) - 1);
+    return;
+  }
   if (e.code === 'Escape' || e.code === 'KeyE') { closeAbilityMenu(); return; }
-  const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
+  const m = /^(?:Digit|Numpad)([1-6])$/.exec(e.code);
   if (m) useAbility(Number(m[1]) - 1);
 }

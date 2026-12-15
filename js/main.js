@@ -101,6 +101,7 @@ function init() {
   controlsMenu.classList.add('hidden');
   scoresMenu.classList.add('hidden');
   abilityMenu.classList.add('hidden');
+  resetQuiz();
   overlayBox.classList.remove('hidden');
   resumeBtn.classList.add('hidden');
   updateFreezeBadge();

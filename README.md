@@ -43,12 +43,13 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
   - 🎨 **Tinte**: borra todos los bloques del color sobre el que cae.
   - ⬇️ **Gravedad**: compacta los huecos de cada columna.
   - ❄️ **Congelar**: pausa la caída automática durante 5 s.
-- **Barra de energía**: se llena al limpiar líneas (10 / 25 / 40 / 60 según 1–4 líneas a la vez). Con la barra llena, **E** pausa el juego y abre un menú (teclas **1–5**, **Esc** cancela). Cada uso vacía la barra:
+- **Barra de energía**: se llena al limpiar líneas (10 / 25 / 40 / 60 según 1–4 líneas a la vez). Con la barra llena, **E** pausa el juego y abre un menú (teclas **1–6**, **Esc** cancela). Cada uso vacía la barra:
   1. **Ver siguientes 5**: muestra la cola de piezas durante las próximas 5 piezas.
   2. **Cambiar pieza**: reemplaza la pieza actual por otra estándar al azar.
   3. **Ralentizar 10s**: la caída es el doble de lenta.
   4. **Deshacer colocación**: revierte la última pieza fijada (tablero, puntaje, líneas, cola).
   5. **Reservar pieza**: guarda la pieza actual en HOLD; **C** la recupera gratis (un power-up no se puede reservar).
+  6. **Quiz**: pregunta de JavaScript con 4 opciones (teclas **1–4** o clic) y 10 s para responder; el juego sigue pausado. Acertar suma 500 × nivel; fallar o quedarse sin tiempo no suma, y la energía se gasta igual. Mientras está abierto no se puede pausar ni cancelar.
 - **Rotación** con _wall kicks_ básicos (pequeños desplazamientos para que la pieza pueda rotar pegada a la pared).
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
@@ -125,7 +126,7 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 
 ### 3. `js/`
 
-Contiene la lógica del juego, dividida en scripts clásicos (sin módulos) que comparten el scope global y se cargan en este orden desde `index.html`: `config.js` (constantes, refs al DOM, estado), `board.js` (reglas del tablero), `powers.js` (power-ups), `abilities.js` (energía y habilidades), `render.js` (skins y dibujo), `records.js` (récords), `ui.js` (menús, teclado y botones) y `main.js` (`init`, `loop`, `endGame` y arranque). A grandes rasgos:
+Contiene la lógica del juego, dividida en scripts clásicos (sin módulos) que comparten el scope global y se cargan en este orden desde `index.html`: `config.js` (constantes, refs al DOM, estado), `board.js` (reglas del tablero), `powers.js` (power-ups), `abilities.js` (energía y habilidades), `quiz.js` (banco de preguntas y lógica del quiz), `render.js` (skins y dibujo), `records.js` (récords), `ui.js` (menús, teclado y botones) y `main.js` (`init`, `loop`, `endGame` y arranque). A grandes rasgos:
 
 - **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–13) que identifica la pieza (8 = tuerca, 9–13 = power-ups, que nunca se fijan en el tablero).
 - **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
@@ -184,6 +185,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
     ├── board.js      # Piezas, colisiones, líneas, spawn
     ├── powers.js     # Power-ups
     ├── abilities.js  # Energía y habilidades
+    ├── quiz.js       # Quiz: preguntas y lógica
     ├── render.js     # Skins y dibujo en canvas
     ├── records.js    # Récords (localStorage)
     ├── ui.js         # Menús, pausa, tema y eventos
@@ -211,6 +213,8 @@ Algunos parámetros fáciles de tunear en `js/config.js` (`COLORS` está en `js/
 | `ENERGY_PER_LINES` | Energía por 1–4 líneas a la vez      | `[0,10,25,40,60]`     |
 | `PREVIEW_PIECES` | Piezas que dura «Ver siguientes 5»     | `5`                   |
 | `SLOW_MS` / `SLOW_FACTOR` | Duración y factor de Ralentizar | `10000` / `2`        |
+| `QUIZ_MS` / `QUIZ_RESULT_MS` | Tiempo para responder y duración del resultado (ms) | `10000` / `1200` |
+| `QUIZ_BONUS_PER_LEVEL` | Puntos por acertar el quiz (× nivel) | `500`              |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
@@ -220,7 +224,7 @@ Algunos parámetros fáciles de tunear en `js/config.js` (`COLORS` está en `js/
 
 ## Pruebas
 
-La suite está en `tests/` y no necesita instalar nada. Carga el `index.html` real en un iframe por prueba y maneja el juego con teclas y clics reales (movimiento, rotación y wall kicks, limpieza de líneas, niveles, power-ups, habilidades de energía, récords, pausa y menús, tema y skins, dibujo en canvas).
+La suite está en `tests/` y no necesita instalar nada. Carga el `index.html` real en un iframe por prueba y maneja el juego con teclas y clics reales (movimiento, rotación y wall kicks, limpieza de líneas, niveles, power-ups, habilidades de energía y quiz, récords, pausa y menús, tema y skins, dibujo en canvas).
 
 ```bash
 python3 tests/run.py        # Chrome headless; código de salida ≠ 0 si algo falla
